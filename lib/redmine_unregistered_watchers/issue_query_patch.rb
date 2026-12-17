@@ -8,7 +8,9 @@ module RedmineUnregisteredWatchers
     end
 
     def unregistered_watchers_values
-      UnregisteredWatcher.group(:email).order(Arel.sql('LOWER(email)')).pluck(:email)
+      UnregisteredWatcher.joins(:issue).merge(Issue.visible)
+                         .group(:email).order(Arel.sql('LOWER(unregistered_watchers.email)'))
+                         .pluck(:email)
     end
   end
 end
