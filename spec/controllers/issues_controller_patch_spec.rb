@@ -430,4 +430,34 @@ describe IssuesController, type: :controller do
     expect(Issue.last.unregistered_watchers.map(&:email)).to contain_exactly("captain@example.com", "boss@email.com")
   end
 
+  describe "updating the unregistered watchers of an issue" do
+    let(:issue) { Issue.find(1) }
+
+    it "keeps existing rows and leaves no orphan when the list is unchanged" do
+      ids_before = issue.unregistered_watchers.pluck(:id)
+
+      put :update, params: { id: 1, issue: { unregistered_watchers: ["msjoe@example.com", "mrjohn@example.com"] } }
+
+      expect(issue.reload.unregistered_watchers.pluck(:id)).to match_array(ids_before)
+      expect(UnregisteredWatcher.where(issue_id: nil).count).to eq 0
+    end
+
+    it "deletes the removed watcher instead of orphaning it" do
+      removed = UnregisteredWatcher.find_by!(issue_id: 1, email: "mrjohn@example.com")
+
+      expect do
+        put :update, params: { id: 1, issue: { unregistered_watchers: ["msjoe@example.com"] } }
+      end.to change { UnregisteredWatcher.count }.by(-1)
+
+      expect(UnregisteredWatcher.exists?(removed.id)).to be false
+      expect(issue.reload.unregistered_watchers.map(&:email)).to eq ["msjoe@example.com"]
+    end
+  end
+
+  it "deletes the unregistered watchers of a deleted issue" do
+    expect do
+      delete :destroy, params: { id: 1, todo: 'destroy' }
+    end.to change { UnregisteredWatcher.count }.by(-2)
+  end
+
 end

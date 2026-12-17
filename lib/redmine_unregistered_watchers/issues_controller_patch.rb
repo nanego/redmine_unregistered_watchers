@@ -6,8 +6,9 @@ module RedmineUnregisteredWatchers
       @unregistered_watchers = []
       if params[:issue] && params[:issue][:unregistered_watchers].present?
         emails = Array.wrap(params[:issue][:unregistered_watchers]).flat_map { |value| value.to_s.split(',') }
+        existing_watchers = @issue.unregistered_watchers.index_by(&:email)
         @unregistered_watchers = emails.map(&:strip).reject(&:blank?).uniq.map do |email|
-          UnregisteredWatcher.new(email: email)
+          existing_watchers[email] || UnregisteredWatcher.new(email: email)
         end
         update_journal_with_unregistered_watchers unless @issue.new_record?
         @issue.unregistered_watchers = @unregistered_watchers

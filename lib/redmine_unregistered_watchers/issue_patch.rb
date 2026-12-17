@@ -6,7 +6,7 @@ module RedmineUnregisteredWatchers::IssuePatch
     base.class_eval do
       include Redmine::SafeAttributes
 
-      has_many :unregistered_watchers
+      has_many :unregistered_watchers, dependent: :delete_all
       has_many :unregistered_watchers_histories
 
       safe_attributes 'notif_sent_to_unreg_watchers'
